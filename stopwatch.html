@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Professional Stopwatch</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #2c3e50, #3498db);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: rgba(0,0,0,0.3);
+      padding: 30px;
+      border-radius: 20px;
+      text-align: center;
+      width: 350px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+    .time {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      letter-spacing: 2px;
+    }
+    .buttons button {
+      background: #3498db;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: #fff;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+    .buttons button:hover {
+      background: #2980b9;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 20px;
+      max-height: 200px;
+      overflow-y: auto;
+      text-align: left;
+    }
+    li {
+      background: rgba(255,255,255,0.1);
+      margin: 5px 0;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Stopwatch</h1>
+    <div class="time" id="display">00:00:00.000</div>
+    <div class="buttons">
+      <button onclick="startStop()" id="startBtn">Start</button>
+      <button onclick="reset()">Reset</button>
+      <button onclick="lap()">Lap</button>
+      <button onclick="resetLaps()">Reset Laps</button>
+      <button onclick="exportLaps()">Export Laps</button>
+    </div>
+    <ul id="laps"></ul>
+  </div>
+
+  <script>
+    let startTime, updatedTime, difference = 0;
+    let timerInterval;
+    let running = false;
+    let laps = [];
+
+    function updateDisplay() {
+      updatedTime = new Date().getTime();
+      difference = updatedTime - startTime;
+
+      let hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
+      let minutes = Math.floor((difference / (1000 * 60)) % 60);
+      let seconds = Math.floor((difference / 1000) % 60);
+      let milliseconds = difference % 1000;
+
+      document.getElementById('display').innerText =
+        (hours < 10 ? '0' + hours : hours) + ':' +
+        (minutes < 10 ? '0' + minutes : minutes) + ':' +
+        (seconds < 10 ? '0' + seconds : seconds) + '.' +
+        milliseconds.toString().padStart(3, '0');
+    }
+
+    function startStop() {
+      if (!running) {
+        startTime = new Date().getTime() - difference;
+        timerInterval = setInterval(updateDisplay, 10);
+        document.getElementById('startBtn').innerText = 'Stop';
+        running = true;
+      } else {
+        clearInterval(timerInterval);
+        document.getElementById('startBtn').innerText = 'Start';
+        running = false;
+      }
+    }
+
+    function reset() {
+      clearInterval(timerInterval);
+      running = false;
+      difference = 0;
+      document.getElementById('display').innerText = '00:00:00.000';
+      document.getElementById('startBtn').innerText = 'Start';
+    }
+
+    function lap() {
+      if (!running) return;
+      let lapTime = document.getElementById('display').innerText;
+      let interval = "";
+      if (laps.length > 0) {
+        let prev = laps[laps.length - 1].raw;
+        let diff = difference - prev;
+        let min = Math.floor((diff / (1000 * 60)) % 60);
+        let sec = Math.floor((diff / 1000) % 60);
+        let ms = diff % 1000;
+        interval = ` (+${min}:${sec.toString().padStart(2,'0')}.${ms.toString().padStart(3,'0')})`;
+      }
+      laps.push({ time: lapTime, raw: difference });
+      let li = document.createElement('li');
+      li.innerText = `Lap ${laps.length}: ${lapTime} ${interval}`;
+      document.getElementById('laps').appendChild(li);
+    }
+
+    function resetLaps() {
+      laps = [];
+      document.getElementById('laps').innerHTML = '';
+    }
+
+    function exportLaps() {
+      if (laps.length === 0) return;
+      let content = "Stopwatch Laps\n\n";
+      laps.forEach((lap, i) => {
+        content += `Lap ${i+1}: ${lap.time}\n`;
+      });
+      let blob = new Blob([content], { type: "text/plain" });
+      let link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "laps.txt";
+      link.click();
+    }
+  </script>
+</body>
+</html>
